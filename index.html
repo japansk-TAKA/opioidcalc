@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="ja" style="color-scheme: dark;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OpioidCalc — オピオイド換算</title>
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #1a1a20;
+    --surface2: #22222a;
+    --surface3: #2a2a34;
+    --border: #2e2e38;
+    --text: #f0f0f5;
+    --text-muted: #8888a0;
+    --accent: #4a9eff;
+    --accent-dim: rgba(74,158,255,0.15);
+    --accent-glow: rgba(74,158,255,0.08);
+    --warn-yellow: #f59e0b;
+    --warn-orange: #f97316;
+    --warn-red: #ef4444;
+    --success: #22c55e;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding-bottom: 32px;
+  }
+
+  /* Header */
+  .header {
+    padding: 16px 20px 0;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .app-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.3px;
+  }
+  .app-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn-clear {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    padding: 6px 10px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .btn-clear:active { opacity: 0.7; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-top: 4px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 11px 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+    margin-bottom: -1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-height: 44px;
+  }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab-btn:active { opacity: 0.7; }
+
+  /* Content */
+  .tab-panel { display: none; padding: 20px; }
+  .tab-panel.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  /* Form elements */
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  input[type="number"],
+  select {
+    width: 100%;
+    min-height: 44px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 16px;
+    padding: 0 12px;
+    -webkit-appearance: none;
+    appearance: none;
+    outline: none;
+  }
+  input[type="number"]:focus,
+  select:focus {
+    border-color: var(--accent);
+    background: var(--surface3);
+  }
+  input[type="number"]::placeholder { color: var(--text-muted); }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238888a0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  select option { background: #1a1a20; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .form-row.triple {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .form-group { margin-bottom: 10px; }
+
+  /* Swap button */
+  .swap-section {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 8px 0;
+  }
+  .btn-swap {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--accent);
+    transition: background 0.15s;
+  }
+  .btn-swap:active { background: var(--surface3); }
+
+  /* Result box */
+  .result-box {
+    background: var(--accent-glow);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+    margin-top: 4px;
+  }
+  .result-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .result-value {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -1px;
+  }
+  .result-unit {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-left: 4px;
+    font-weight: 400;
+  }
+  .result-mme {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+  .result-note {
+    font-size: 12px;
+    color: var(--warn-yellow);
+    margin-top: 8px;
+    line-height: 1.4;
+  }
+
+  /* Methadone expert warning */
+  .expert-banner {
+    background: rgba(249,115,22,0.1);
+    border: 1px solid var(--warn-orange);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--warn-orange);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  /* Same-drug warning */
+  .same-drug-banner {
+    background: rgba(245,158,11,0.1);
+    border: 1px solid var(--warn-yellow);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--warn-yellow);
+    text-align: center;
+  }
+
+  /* MME Tab */
+  .mme-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 80px 44px;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: end;
+  }
+  .mme-row label { font-size: 11px; margin-bottom: 3px; }
+  .btn-delete {
+    width: 44px;
+    height: 44px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    color: var(--text-muted);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: auto;
+    flex-shrink: 0;
+  }
+  .btn-delete:active { opacity: 0.6; }
+  .btn-add-row {
+    width: 100%;
+    min-height: 44px;
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  .btn-add-row:active { opacity: 0.7; }
+  .btn-add-row:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Total MME display */
+  .total-mme-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .total-mme-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .total-mme-value {
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -1px;
+    transition: color 0.2s;
+  }
+  .total-mme-value.warn-yellow { color: var(--warn-yellow); }
+  .total-mme-value.warn-orange { color: var(--warn-orange); }
+  .total-mme-value.warn-red { color: var(--warn-red); }
+  .total-mme-unit { font-size: 14px; color: var(--text-muted); margin-left: 4px; font-weight: 400; }
+
+  /* CDC threshold banner */
+  .cdc-banner {
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12px;
+    margin-top: 8px;
+    line-height: 1.5;
+    display: none;
+  }
+  .cdc-banner.yellow { display: block; background: rgba(245,158,11,0.1); border: 1px solid var(--warn-yellow); color: var(--warn-yellow); }
+  .cdc-banner.orange { display: block; background: rgba(249,115,22,0.1); border: 1px solid var(--warn-orange); color: var(--warn-orange); }
+  .cdc-banner.red { display: block; background: rgba(239,68,68,0.1); border: 1px solid var(--warn-red); color: var(--warn-red); }
+
+  /* Reference table */
+  .ref-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .ref-table th {
+    text-align: left;
+    color: var(--text-muted);
+    font-weight: 500;
+    padding: 4px 6px 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ref-table td {
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .ref-table tr:last-child td { border-bottom: none; }
+  .ref-table td:nth-child(2),
+  .ref-table td:nth-child(3) { text-align: right; color: var(--accent); font-family: monospace; }
+  .ref-table .note-cell { color: var(--text-muted); font-size: 11px; }
+
+  /* Remi Tab */
+  .oih-card {
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 12px;
+    border: 2px solid transparent;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .oih-card.low {
+    background: rgba(34,197,94,0.08);
+    border-color: var(--success);
+  }
+  .oih-card.moderate {
+    background: rgba(245,158,11,0.08);
+    border-color: var(--warn-yellow);
+  }
+  .oih-card.high {
+    background: rgba(239,68,68,0.08);
+    border-color: var(--warn-red);
+  }
+  .oih-card.none {
+    background: var(--surface);
+    border-color: var(--border);
+  }
+  .oih-badge {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+  .oih-badge.low { background: rgba(34,197,94,0.2); color: var(--success); }
+  .oih-badge.moderate { background: rgba(245,158,11,0.2); color: var(--warn-yellow); }
+  .oih-badge.high { background: rgba(239,68,68,0.2); color: var(--warn-red); }
+  .oih-badge.none { background: var(--surface2); color: var(--text-muted); }
+  .oih-total {
+    font-size: 24px;
+    font-weight: 700;
+    margin-top: 4px;
+    margin-bottom: 2px;
+  }
+  .oih-card.low .oih-total { color: var(--success); }
+  .oih-card.moderate .oih-total { color: var(--warn-yellow); }
+  .oih-card.high .oih-total { color: var(--warn-red); }
+  .oih-card.none .oih-total { color: var(--text-muted); }
+  .oih-sub { font-size: 12px; color: var(--text-muted); }
+
+  .protocol-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .protocol-list li {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .protocol-list li:last-child { border-bottom: none; }
+  .protocol-list li::before {
+    content: '•';
+    color: var(--accent);
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Disclaimer */
+  .disclaimer {
+    margin: 16px 20px 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* Remi detail box */
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label { color: var(--text-muted); }
+  .detail-value { color: var(--text); font-weight: 500; font-family: monospace; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="app-title">OpioidCalc</div>
+      <div class="app-subtitle">オピオイド換算 &amp; MME計算</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-clear" onclick="clearAllData()">データ消去</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-conv-btn" onclick="switchTab('conv')">薬剤換算</button>
+    <button class="tab-btn" id="tab-mme-btn" onclick="switchTab('mme')">累積MME</button>
+    <button class="tab-btn" id="tab-remi-btn" onclick="switchTab('remi')">レミフェンタニル</button>
+  </div>
+</div>
+
+<!-- TAB 1: 薬剤換算 -->
+<div class="tab-panel active" id="tab-conv">
+
+  <div class="card">
+    <div class="card-title">変換元 (FROM)</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>薬剤</label>
+        <select id="from-drug" onchange="onFromDrugChange()">
+          <option value="morphine_oral">モルヒネ（経口）</option>
+          <option value="morphine_iv">モルヒネ（静注）</option>
+          <option value="oxycodone_oral">オキシコドン（経口）</option>
+          <option value="oxycodone_iv">オキシコドン（静注）★</option>
+          <option value="hydromorphone_oral">ヒドロモルフォン（経口）★</option>
+          <option value="hydromorphone_iv">ヒドロモルフォン（静注）</option>
+          <option value="fentanyl_iv">フェンタニル（静注）</option>
+          <option value="fentanyl_patch">フェンタニル貼付剤</option>
+          <option value="tramadol">トラマドール</option>
+          <option value="codeine">コデイン（経口）</option>
+          <option value="methadone_oral">メサドン（経口）</option>
+        </select>
+      </div>
+      <div class="form-group" id="from-route-group" style="display:none">
+        <label>投与経路</label>
+        <select id="from-route">
+          <option value="oral">経口</option>
+          <option value="iv">静注</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row" id="from-dose-row">
+      <div class="form-group">
+        <label id="from-dose-label">用量</label>
+        <input type="number" id="from-dose" placeholder="0" min="0" step="any" oninput="calculate()">
+      </div>
+      <div class="form-group" id="from-freq-group">
+        <label>回数/日</label>
+        <select id="from-freq" onchange="calculate()">
+          <option value="1">1回/日</option>
+          <option value="2">2回/日</option>
+          <option value="3">3回/日</option>
+          <option value="4">4回/日</option>
+          <option value="6">6回/日</option>
+          <option value="8">8回/日</option>
+          <option value="12">12回/日</option>
+          <option value="24">24回/日</option>
+        </select>
+      </div>
+    </div>
+    <div id="from-patch-note" style="display:none; font-size:12px; color:var(--text-muted); margin-top:4px;">
+      貼付剤 — mcg/hr で入力（例: 25 mcg/hr パッチ）
+    </div>
+  </div>
+
+  <div class="swap-section">
+    <button class="btn-swap" onclick="swapDrugs()" title="FROM/TO スワップ">⇅</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">変換先 (TO)</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>薬剤</label>
+        <select id="to-drug" onchange="onToDrugChange()">
+          <option value="morphine_oral">モルヒネ（経口）</option>
+          <option value="morphine_iv">モルヒネ（静注）</option>
+          <option value="oxycodone_oral">オキシコドン（経口）</option>
+          <option value="oxycodone_iv">オキシコドン（静注）★</option>
+          <option value="hydromorphone_oral">ヒドロモルフォン（経口）★</option>
+          <option value="hydromorphone_iv">ヒドロモルフォン（静注）</option>
+          <option value="fentanyl_iv">フェンタニル（静注）</option>
+          <option value="fentanyl_patch">フェンタニル貼付剤</option>
+          <option value="tramadol">トラマドール</option>
+          <option value="codeine">コデイン（経口）</option>
+          <option value="methadone_oral">メサドン（経口）</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div id="same-drug-warn" class="same-drug-banner" style="display:none; margin-bottom:12px;">
+    ⚠️ 同一薬剤・同一経路が選択されています
+  </div>
+
+  <div id="result-area" class="result-box" style="display:none">
+    <div class="result-label">換算量（1日量）</div>
+    <div>
+      <span class="result-value" id="result-dose">—</span>
+      <span class="result-unit" id="result-unit"></span>
+    </div>
+    <div class="result-mme" id="result-mme-line"></div>
+    <div id="result-note" class="result-note" style="display:none"></div>
+  </div>
+
+  <div id="methadone-expert-warn" class="expert-banner" style="display:none; margin-top:12px;">
+    ⚠️ <strong>メサドン換算は非線形です。</strong>この計算はガイドライン上の目安です。
+    実際の開始量は専門家監督のもとで決定し、モニタリング（呼吸/QTc）を徹底してください。
+  </div>
+
+  <!-- Reference table -->
+  <div class="card" style="margin-top:16px;">
+    <div class="card-title">換算係数表（CDC 2022 / Miller's 8th）</div>
+    <table class="ref-table">
+      <thead>
+        <tr>
+          <th>薬剤</th>
+          <th>係数</th>
+          <th>単位</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>モルヒネ 経口</td><td>1.0</td><td>MME/mg</td><td class="note-cell"></td></tr>
+        <tr><td>モルヒネ 静注</td><td>3.0</td><td>MME/mg</td><td class="note-cell"></td></tr>
+        <tr><td>オキシコドン 経口</td><td>1.5</td><td>MME/mg</td><td class="note-cell"></td></tr>
+        <tr><td>オキシコドン 静注</td><td>3.0</td><td>MME/mg</td><td class="note-cell">★日本IV未承認</td></tr>
+        <tr><td>ヒドロモルフォン 経口</td><td>4.0</td><td>MME/mg</td><td class="note-cell">★日本oral未承認</td></tr>
+        <tr><td>ヒドロモルフォン 静注</td><td>20.0</td><td>MME/mg</td><td class="note-cell"></td></tr>
+        <tr><td>フェンタニル 静注</td><td>0.3</td><td>MME/mcg</td><td class="note-cell"></td></tr>
+        <tr><td>フェンタニル 貼付剤</td><td>2.4</td><td>MME/day per mcg/hr</td><td class="note-cell"></td></tr>
+        <tr><td>トラマドール</td><td>0.1</td><td>MME/mg</td><td class="note-cell"></td></tr>
+        <tr><td>コデイン</td><td>0.15</td><td>MME/mg</td><td class="note-cell"></td></tr>
+        <tr><td>メサドン</td><td colspan="2" style="color:var(--warn-orange)">非線形（専門家確認必須）</td><td class="note-cell"></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB 2: 累積MME -->
+<div class="tab-panel" id="tab-mme">
+
+  <div id="mme-rows-container"></div>
+
+  <button class="btn-add-row" id="btn-add-row" onclick="addMMERow()">＋ 薬剤を追加</button>
+
+  <div class="total-mme-card">
+    <div class="total-mme-label">1日総MME</div>
+    <div>
+      <span class="total-mme-value" id="total-mme-display">0</span>
+      <span class="total-mme-unit">MME/day</span>
+    </div>
+    <div id="cdc-banner" class="cdc-banner"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">CDC 2022 閾値ガイド</div>
+    <div class="detail-row">
+      <span class="detail-label">低リスク域</span>
+      <span class="detail-value">&lt; 50 MME/day</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label" style="color:var(--warn-yellow)">⚠ 要注意</span>
+      <span class="detail-value">50–89 MME/day</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label" style="color:var(--warn-orange)">⚠ 高用量注意</span>
+      <span class="detail-value">90–199 MME/day</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label" style="color:var(--warn-red)">🚨 高リスク</span>
+      <span class="detail-value">≥ 200 MME/day</span>
+    </div>
+  </div>
+
+  <p style="font-size:11px; color:var(--text-muted); margin-top:4px; line-height:1.5;">
+    ★印の薬剤は日本国内での適応が限られます。MME計算は文献上の参考値です。
+  </p>
+</div>
+
+<!-- TAB 3: レミフェンタニル -->
+<div class="tab-panel" id="tab-remi">
+
+  <div class="card">
+    <div class="card-title">投与設定</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>速度（mcg/kg/min）</label>
+        <input type="number" id="remi-rate" placeholder="0.2" min="0" step="0.01" oninput="saveAndCalcRemi()">
+      </div>
+      <div class="form-group">
+        <label>体重（kg）</label>
+        <input type="number" id="remi-weight" placeholder="60" min="0" step="0.5" oninput="saveAndCalcRemi()">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>投与時間（分）</label>
+      <input type="number" id="remi-duration" placeholder="120" min="0" step="5" oninput="saveAndCalcRemi()">
+    </div>
+  </div>
+
+  <!-- OIH Risk Card -->
+  <div id="oih-result-card" class="oih-card none">
+    <div id="oih-badge" class="oih-badge none">— 入力待ち —</div>
+    <div class="oih-total" id="oih-total">—</div>
+    <div class="oih-sub" id="oih-sub">総投与量</div>
+  </div>
+
+  <!-- Detail -->
+  <div class="card" id="remi-detail-card" style="display:none;">
+    <div class="card-title">計算詳細</div>
+    <div class="detail-row">
+      <span class="detail-label">速度</span>
+      <span class="detail-value" id="detail-rate">—</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">体重</span>
+      <span class="detail-value" id="detail-weight">—</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">投与時間</span>
+      <span class="detail-value" id="detail-duration">—</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">総投与量</span>
+      <span class="detail-value" id="detail-total">—</span>
+    </div>
+  </div>
+
+  <!-- Protocol -->
+  <div class="card" id="remi-protocol-card" style="display:none;">
+    <div class="card-title" id="protocol-title">推奨プロトコル</div>
+    <ul class="protocol-list" id="protocol-list"></ul>
+  </div>
+
+  <!-- Risk criteria reference -->
+  <div class="card">
+    <div class="card-title">OIHリスク判定基準</div>
+    <div class="detail-row">
+      <span class="detail-label" style="color:var(--warn-red)">高リスク</span>
+      <span class="detail-value" style="font-size:11px; text-align:right;">&gt;0.3 mcg/kg/min かつ &gt;120分<br>または総量 &gt;2000 mcg</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label" style="color:var(--warn-yellow)">中リスク</span>
+      <span class="detail-value" style="font-size:11px; text-align:right;">≥0.1 mcg/kg/min<br>または ≥60分 または ≥500 mcg</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label" style="color:var(--success)">低リスク</span>
+      <span class="detail-value" style="font-size:11px; text-align:right;">上記に該当しない</span>
+    </div>
+    <p style="font-size:11px; color:var(--text-muted); margin-top:10px; line-height:1.5;">
+      レミフェンタニルはMMEへの変換が確立していません。このタブは参考表示のみです。
+      投与量計算はv2以降で対応予定。
+    </p>
+  </div>
+</div>
+
+<div class="disclaimer">
+  ⚠ 本アプリは医療従事者向け参考ツールです。換算値は治療開始の目安であり、個々の患者状態・耐性・共存疾患を考慮した臨床判断を必ず行ってください。メサドン・高用量オピオイドは専門家の監督のもとで使用してください。
+</div>
+
+<script>
+// ============================================================
+// Drug configuration
+// ============================================================
+const DRUGS = {
+  morphine_oral:       { label: 'モルヒネ（経口）',      mmePerUnit: 1.0,   unit: 'mg',    isPatch: false, isMethadone: false },
+  morphine_iv:         { label: 'モルヒネ（静注）',      mmePerUnit: 3.0,   unit: 'mg',    isPatch: false, isMethadone: false },
+  oxycodone_oral:      { label: 'オキシコドン（経口）',  mmePerUnit: 1.5,   unit: 'mg',    isPatch: false, isMethadone: false },
+  oxycodone_iv:        { label: 'オキシコドン（静注）★', mmePerUnit: 3.0,   unit: 'mg',    isPatch: false, isMethadone: false, japanNote: true },
+  hydromorphone_oral:  { label: 'ヒドロモルフォン（経口）★', mmePerUnit: 4.0, unit: 'mg', isPatch: false, isMethadone: false, japanNote: true },
+  hydromorphone_iv:    { label: 'ヒドロモルフォン（静注）', mmePerUnit: 20.0, unit: 'mg', isPatch: false, isMethadone: false },
+  fentanyl_iv:         { label: 'フェンタニル（静注）',  mmePerUnit: 0.3,   unit: 'mcg',   isPatch: false, isMethadone: false },
+  fentanyl_patch:      { label: 'フェンタニル貼付剤',    mmePerUnit: 2.4,   unit: 'mcg/hr',isPatch: true,  isMethadone: false },
+  tramadol:            { label: 'トラマドール',          mmePerUnit: 0.1,   unit: 'mg',    isPatch: false, isMethadone: false },
+  codeine:             { label: 'コデイン（経口）',      mmePerUnit: 0.15,  unit: 'mg',    isPatch: false, isMethadone: false },
+  methadone_oral:      { label: 'メサドン（経口）',      mmePerUnit: null,  unit: 'mg',    isPatch: false, isMethadone: true },
+};
+
+// MME drugs list for tab2 (no patch special handling needed in tab2 — freq hidden)
+const MME_DRUGS_FOR_SELECT = Object.keys(DRUGS).filter(k => k !== 'methadone_oral');
+
+// ============================================================
+// Methadone conversion helpers
+// ============================================================
+/// FROM Methadone: mg/day → MME/day (tier by mg/day)
+// Source: AAHPM 2009 / design spec: <8→×4, 8-11→×8, 12-29→×10, ≥30→×12
+function methadoneToMME(mgPerDay) {
+  if (mgPerDay < 8)  return mgPerDay * 4;
+  if (mgPerDay < 12) return mgPerDay * 8;
+  if (mgPerDay < 30) return mgPerDay * 10;
+  return mgPerDay * 12;
+}
+
+// TO Methadone: MME/day → mg/day (Morphine→Methadone table, tier by FROM MME)
+function mmeToMethadone(mmePerDay) {
+  if (mmePerDay < 30)  return mmePerDay / 4;
+  if (mmePerDay < 100) return mmePerDay / 8;
+  if (mmePerDay < 300) return mmePerDay / 10;
+  return mmePerDay / 12;
+}
+
+// ============================================================
+// Drug → MME/day
+// ============================================================
+function drugToMMEPerDay(drugKey, dosePerDose, freqPerDay) {
+  const d = DRUGS[drugKey];
+  if (!d) return 0;
+  if (d.isMethadone) {
+    const mgPerDay = dosePerDose * freqPerDay;
+    return methadoneToMME(mgPerDay);
+  }
+  if (d.isPatch) {
+    // Patch: unit = mcg/hr, daily MME = mcg/hr × 2.4
+    return dosePerDose * 2.4;
+  }
+  return dosePerDose * freqPerDay * d.mmePerUnit;
+}
+
+// ============================================================
+// TAB 1: 薬剤換算
+// ============================================================
+function onFromDrugChange() {
+  const key = document.getElementById('from-drug').value;
+  const d = DRUGS[key];
+  const freqGroup = document.getElementById('from-freq-group');
+  const patchNote = document.getElementById('from-patch-note');
+  const doseLabel = document.getElementById('from-dose-label');
+
+  if (d.isPatch) {
+    freqGroup.style.display = 'none';
+    patchNote.style.display = 'block';
+    doseLabel.textContent = '速度（mcg/hr）';
+  } else {
+    freqGroup.style.display = 'block';
+    patchNote.style.display = 'none';
+    doseLabel.textContent = '用量（' + d.unit + '/回）';
+  }
+  saveTab1();
+  calculate();
+}
+
+function onToDrugChange() {
+  saveTab1();
+  calculate();
+}
+
+function swapDrugs() {
+  const fromDrug = document.getElementById('from-drug').value;
+  const toDrug = document.getElementById('to-drug').value;
+  document.getElementById('from-drug').value = toDrug;
+  document.getElementById('to-drug').value = fromDrug;
+  document.getElementById('from-dose').value = '';
+  onFromDrugChange();
+  onToDrugChange();
+}
+
+function calculate() {
+  const fromKey = document.getElementById('from-drug').value;
+  const toKey = document.getElementById('to-drug').value;
+  const doseStr = document.getElementById('from-dose').value;
+  const freq = parseInt(document.getElementById('from-freq').value) || 1;
+
+  const sameDrugWarn = document.getElementById('same-drug-warn');
+  const resultArea = document.getElementById('result-area');
+  const methadoneWarn = document.getElementById('methadone-expert-warn');
+
+  // Same drug check (both patch is same drug)
+  if (fromKey === toKey) {
+    sameDrugWarn.style.display = 'block';
+    resultArea.style.display = 'none';
+    methadoneWarn.style.display = 'none';
+    saveTab1();
+    return;
+  }
+  sameDrugWarn.style.display = 'none';
+
+  const dose = parseFloat(doseStr);
+  if (!doseStr || isNaN(dose) || dose <= 0) {
+    resultArea.style.display = 'none';
+    methadoneWarn.style.display = (fromKey === 'methadone_oral' || toKey === 'methadone_oral') ? 'block' : 'none';
+    saveTab1();
+    return;
+  }
+
+  const fromD = DRUGS[fromKey];
+  const toD = DRUGS[toKey];
+
+  // Step 1: Calculate FROM MME/day
+  let fromMMEPerDay;
+  if (fromD.isMethadone) {
+    const mgPerDay = dose * (fromD.isPatch ? 1 : freq);
+    fromMMEPerDay = methadoneToMME(mgPerDay);
+  } else if (fromD.isPatch) {
+    fromMMEPerDay = dose * 2.4;
+  } else {
+    fromMMEPerDay = dose * freq * fromD.mmePerUnit;
+  }
+
+  // Step 2: MME/day → TO dose/day
+  let toDosePerDay;
+  let toUnit;
+  let resultNote = '';
+
+  if (toD.isMethadone) {
+    toDosePerDay = mmeToMethadone(fromMMEPerDay);
+    toUnit = 'mg/day';
+  } else if (toD.isPatch) {
+    // Patch: MME/day ÷ 2.4 = mcg/hr
+    toDosePerDay = fromMMEPerDay / 2.4;
+    toUnit = 'mcg/hr';
+  } else {
+    toDosePerDay = fromMMEPerDay / toD.mmePerUnit;
+    toUnit = toD.unit + '/day';
+  }
+
+  // Show result
+  resultArea.style.display = 'block';
+  const resultDose = document.getElementById('result-dose');
+  const resultUnit = document.getElementById('result-unit');
+  const resultMMELine = document.getElementById('result-mme-line');
+  const resultNoteEl = document.getElementById('result-note');
+
+  resultDose.textContent = formatDose(toDosePerDay);
+  resultUnit.textContent = toUnit;
+  resultMMELine.textContent = '中間値: ' + formatDose(fromMMEPerDay) + ' MME/day';
+
+  // Notes
+  let notes = [];
+  if (fromD.japanNote || fromKey === 'oxycodone_iv' || fromKey === 'hydromorphone_oral') notes.push('★ FROM薬剤は日本国内適応に注意');
+  if (toD.japanNote || toKey === 'oxycodone_iv' || toKey === 'hydromorphone_oral') notes.push('★ TO薬剤は日本国内適応に注意');
+
+  if (notes.length > 0) {
+    resultNoteEl.textContent = notes.join(' / ');
+    resultNoteEl.style.display = 'block';
+  } else {
+    resultNoteEl.style.display = 'none';
+  }
+
+  // Methadone warning
+  if (fromKey === 'methadone_oral' || toKey === 'methadone_oral') {
+    methadoneWarn.style.display = 'block';
+  } else {
+    methadoneWarn.style.display = 'none';
+  }
+
+  saveTab1();
+}
+
+function formatDose(v) {
+  if (v === 0) return '0';
+  if (v >= 100) return Math.round(v).toString();
+  if (v >= 10) return (Math.round(v * 10) / 10).toString();
+  return (Math.round(v * 100) / 100).toString();
+}
+
+// ============================================================
+// TAB 2: 累積MME
+// ============================================================
+let mmeRows = [];
+let mmeDebounceTimer = null;
+
+function initMMERows() {
+  try {
+    const saved = localStorage.getItem('opioidcalc_tab2_rows');
+    if (saved) {
+      mmeRows = JSON.parse(saved);
+    }
+  } catch(e) {}
+  if (mmeRows.length === 0) {
+    mmeRows = [{ drug: 'morphine_oral', dose: '', freq: 2 }];
+  }
+  renderMMERows();
+}
+
+function renderMMERows() {
+  const container = document.getElementById('mme-rows-container');
+  const addBtn = document.getElementById('btn-add-row');
+
+  container.innerHTML = '';
+  mmeRows.forEach((row, i) => {
+    const d = DRUGS[row.drug] || DRUGS['morphine_oral'];
+    const isPatch = d.isPatch;
+    const rowEl = document.createElement('div');
+    rowEl.className = 'card';
+    rowEl.style.marginBottom = '8px';
+
+    // Drug select
+    const doseLabel = isPatch ? '速度（mcg/hr）' : '用量（' + d.unit + '/回）';
+    const freqDisplay = isPatch ? 'none' : 'block';
+
+    rowEl.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <div style="font-size:12px; color:var(--text-muted);">薬剤 ${i+1}</div>
+        <button class="btn-delete" onclick="deleteMMERow(${i})" title="削除">×</button>
+      </div>
+      <div class="form-group">
+        <select onchange="onMMEDrugChange(${i}, this.value)">
+          ${MME_DRUGS_FOR_SELECT.map(k => `<option value="${k}" ${k===row.drug?'selected':''}>${DRUGS[k].label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>${doseLabel}</label>
+          <input type="number" placeholder="0" min="0" step="any" value="${row.dose}" oninput="onMMEDoseChange(${i}, this.value)">
+        </div>
+        <div class="form-group" id="mme-freq-${i}" style="display:${freqDisplay}">
+          <label>回数/日</label>
+          <select onchange="onMMEFreqChange(${i}, this.value)">
+            ${[1,2,3,4,6,8,12,24].map(f => `<option value="${f}" ${f==row.freq?'selected':''}>${f}回/日</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    `;
+    container.appendChild(rowEl);
+  });
+
+  addBtn.disabled = mmeRows.length >= 5;
+  calculateTotalMME();
+}
+
+function onMMEDrugChange(i, val) {
+  mmeRows[i].drug = val;
+  const d = DRUGS[val];
+  if (d.isPatch) {
+    mmeRows[i].freq = 1;
+  }
+  debounceSaveMME();
+  renderMMERows();
+}
+
+function onMMEDoseChange(i, val) {
+  mmeRows[i].dose = val;
+  debounceSaveMME();
+  calculateTotalMME();
+}
+
+function onMMEFreqChange(i, val) {
+  mmeRows[i].freq = parseInt(val);
+  debounceSaveMME();
+  calculateTotalMME();
+}
+
+function addMMERow() {
+  if (mmeRows.length >= 5) return;
+  mmeRows.push({ drug: 'morphine_oral', dose: '', freq: 2 });
+  renderMMERows();
+}
+
+function deleteMMERow(i) {
+  if (mmeRows.length <= 1) return;
+  mmeRows.splice(i, 1);
+  debounceSaveMME();
+  renderMMERows();
+}
+
+function debounceSaveMME() {
+  clearTimeout(mmeDebounceTimer);
+  mmeDebounceTimer = setTimeout(() => {
+    try {
+      localStorage.setItem('opioidcalc_tab2_rows', JSON.stringify(mmeRows));
+    } catch(e) {}
+  }, 300);
+}
+
+function calculateTotalMME() {
+  let total = 0;
+  mmeRows.forEach(row => {
+    const dose = parseFloat(row.dose) || 0;
+    const freq = parseInt(row.freq) || 1;
+    if (dose > 0) {
+      total += drugToMMEPerDay(row.drug, dose, freq);
+    }
+  });
+
+  const display = document.getElementById('total-mme-display');
+  const cdcBanner = document.getElementById('cdc-banner');
+
+  display.textContent = formatDose(total);
+
+  // Remove all color classes
+  display.classList.remove('warn-yellow', 'warn-orange', 'warn-red');
+  cdcBanner.className = 'cdc-banner';
+
+  if (total >= 200) {
+    display.classList.add('warn-red');
+    cdcBanner.classList.add('red');
+    cdcBanner.textContent = '🚨 高リスク: 200 MME/day以上。過剰摂取リスクが著しく増大します（CDC 2022）。';
+  } else if (total >= 90) {
+    display.classList.add('warn-orange');
+    cdcBanner.classList.add('orange');
+    cdcBanner.textContent = '⚠ 高用量注意: 90 MME/day以上。定期的な再評価と監視が必要です（CDC 2022）。';
+  } else if (total >= 50) {
+    display.classList.add('warn-yellow');
+    cdcBanner.classList.add('yellow');
+    cdcBanner.textContent = '⚠ 要注意: 50 MME/day以上。用量調整と患者教育を検討してください（CDC 2022）。';
+  }
+}
+
+// ============================================================
+// TAB 3: レミフェンタニル
+// ============================================================
+function saveAndCalcRemi() {
+  try {
+    localStorage.setItem('opioidcalc_tab3_rate', document.getElementById('remi-rate').value);
+    localStorage.setItem('opioidcalc_tab3_weight', document.getElementById('remi-weight').value);
+    localStorage.setItem('opioidcalc_tab3_duration', document.getElementById('remi-duration').value);
+  } catch(e) {}
+  calculateOIH();
+}
+
+function calculateOIH() {
+  const rate = parseFloat(document.getElementById('remi-rate').value) || 0;
+  const weight = parseFloat(document.getElementById('remi-weight').value) || 0;
+  const duration = parseFloat(document.getElementById('remi-duration').value) || 0;
+
+  const card = document.getElementById('oih-result-card');
+  const badge = document.getElementById('oih-badge');
+  const totalEl = document.getElementById('oih-total');
+  const subEl = document.getElementById('oih-sub');
+  const detailCard = document.getElementById('remi-detail-card');
+  const protocolCard = document.getElementById('remi-protocol-card');
+
+  if (rate <= 0 || weight <= 0 || duration <= 0) {
+    card.className = 'oih-card none';
+    badge.className = 'oih-badge none';
+    badge.textContent = '— 入力待ち —';
+    totalEl.textContent = '—';
+    subEl.textContent = '総投与量';
+    detailCard.style.display = 'none';
+    protocolCard.style.display = 'none';
+    return;
+  }
+
+  // Total dose = rate (mcg/kg/min) × weight (kg) × duration (min)
+  const totalDose = rate * weight * duration;
+
+  // OIH Risk determination (high → moderate → low priority)
+  let risk;
+  if ((rate > 0.3 && duration > 120) || totalDose > 2000) {
+    risk = 'high';
+  } else if (rate >= 0.1 || duration >= 60 || totalDose >= 500) {
+    risk = 'moderate';
+  } else {
+    risk = 'low';
+  }
+
+  // Update card
+  card.className = 'oih-card ' + risk;
+  badge.className = 'oih-badge ' + risk;
+
+  const riskLabels = { low: '低リスク', moderate: '中リスク (OIH注意)', high: '高リスク (OIH対策必須)' };
+  badge.textContent = riskLabels[risk];
+  totalEl.textContent = formatDose(totalDose) + ' mcg';
+  subEl.textContent = '総投与量（レミフェンタニル）';
+
+  // Detail
+  detailCard.style.display = 'block';
+  document.getElementById('detail-rate').textContent = rate + ' mcg/kg/min';
+  document.getElementById('detail-weight').textContent = weight + ' kg';
+  document.getElementById('detail-duration').textContent = duration + ' 分';
+  document.getElementById('detail-total').textContent = formatDose(totalDose) + ' mcg';
+
+  // Protocol
+  protocolCard.style.display = 'block';
+  const protocolTitle = document.getElementById('protocol-title');
+  const protocolList = document.getElementById('protocol-list');
+
+  const protocols = {
+    low: {
+      title: '推奨プロトコル（低リスク）',
+      items: [
+        '標準的な術後鎮痛を継続（NSAIDsまたはアセトアミノフェン）',
+        '術後オピオイドは通常量で開始',
+        'OIH発現の可能性は低い — 通常観察で十分',
+      ]
+    },
+    moderate: {
+      title: '推奨プロトコル（中リスク）',
+      items: [
+        'ケタミン低用量（0.1–0.5 mg/kg IV）の術中投与を検討',
+        'NSAIDsまたはアセトアミノフェンでの先行鎮痛（術中から）',
+        '術後オピオイド増量の可能性に備えた計画を立てる',
+        '覚醒前に十分な鎮痛薬投与を確認する',
+        'OIH症状（痛覚過敏・異痛症）を評価する',
+      ]
+    },
+    high: {
+      title: '推奨プロトコル（高リスク — OIH対策必須）',
+      items: [
+        'ケタミン低用量（0.1–0.5 mg/kg IV）の術中・術後投与を推奨',
+        'リドカイン静注（1–2 mg/kg/h infusion）を検討',
+        'マルチモーダル鎮痛を術中から積極的に実施',
+        '覚醒30分前からオピオイドブリッジ（フェンタニル等）を投与',
+        '術後はPCA (patient-controlled analgesia) の活用を検討',
+        'OIH症状（痛覚過敏・異痛症）を積極的に評価・記録',
+        '慢性疼痛科または緩和ケアとの連携を考慮',
+      ]
+    }
+  };
+
+  const p = protocols[risk];
+  protocolTitle.textContent = p.title;
+  protocolList.innerHTML = p.items.map(item => `<li>${item}</li>`).join('');
+}
+
+// ============================================================
+// Tab switching
+// ============================================================
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab + '-btn').classList.add('active');
+}
+
+// ============================================================
+// LocalStorage: Tab 1
+// ============================================================
+function saveTab1() {
+  try {
+    localStorage.setItem('opioidcalc_tab1_from', document.getElementById('from-drug').value);
+    localStorage.setItem('opioidcalc_tab1_fromFreq', document.getElementById('from-freq').value);
+    localStorage.setItem('opioidcalc_tab1_dose', document.getElementById('from-dose').value);
+    localStorage.setItem('opioidcalc_tab1_to', document.getElementById('to-drug').value);
+  } catch(e) {}
+}
+
+function loadTab1() {
+  try {
+    const from = localStorage.getItem('opioidcalc_tab1_from');
+    const freq = localStorage.getItem('opioidcalc_tab1_fromFreq');
+    const dose = localStorage.getItem('opioidcalc_tab1_dose');
+    const to = localStorage.getItem('opioidcalc_tab1_to');
+    if (from) document.getElementById('from-drug').value = from;
+    if (freq) document.getElementById('from-freq').value = freq;
+    if (dose) document.getElementById('from-dose').value = dose;
+    if (to) document.getElementById('to-drug').value = to;
+  } catch(e) {}
+}
+
+function loadTab3() {
+  try {
+    const rate = localStorage.getItem('opioidcalc_tab3_rate');
+    const weight = localStorage.getItem('opioidcalc_tab3_weight');
+    const duration = localStorage.getItem('opioidcalc_tab3_duration');
+    if (rate) document.getElementById('remi-rate').value = rate;
+    if (weight) document.getElementById('remi-weight').value = weight;
+    if (duration) document.getElementById('remi-duration').value = duration;
+  } catch(e) {}
+}
+
+// ============================================================
+// Clear all data
+// ============================================================
+function clearAllData() {
+  if (!confirm('OpioidCalcのすべてのデータを消去しますか？')) return;
+  try {
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('opioidcalc_')) keysToRemove.push(key);
+    }
+    keysToRemove.forEach(k => localStorage.removeItem(k));
+  } catch(e) {}
+  // Reset UI
+  document.getElementById('from-drug').value = 'morphine_oral';
+  document.getElementById('from-freq').value = '1';
+  document.getElementById('from-dose').value = '';
+  document.getElementById('to-drug').value = 'morphine_oral';
+  document.getElementById('remi-rate').value = '';
+  document.getElementById('remi-weight').value = '';
+  document.getElementById('remi-duration').value = '';
+  mmeRows = [{ drug: 'morphine_oral', dose: '', freq: 2 }];
+  onFromDrugChange();
+  onToDrugChange();
+  renderMMERows();
+  calculateOIH();
+}
+
+// ============================================================
+// Init
+// ============================================================
+(function init() {
+  loadTab1();
+  onFromDrugChange();
+  calculate();
+  initMMERows();
+  loadTab3();
+  calculateOIH();
+})();
+</script>
+</body>
+</html>
